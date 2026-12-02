@@ -1,0 +1,15 @@
+{
+  "Group": "Orbis",
+  "Name": "OrbWardrobe",
+  "Version": "${project.version}",
+  "Description": "Standalone clothing wardrobe, thumbnail renderer, and appearance API.",
+  "Authors": [{"Name": "Orbis", "Url": "https://orbis.sh"}],
+  "ServerVersion": "*",
+  "Dependencies": {
+    "Hytale:CosmeticsModule": "*"
+  },
+  "OptionalDependencies": {},
+  "DisabledByDefault": false,
+  "IncludesAssetPack": true,
+  "Main": "sh.orbis.orbwardrobe.OrbWardrobePlugin"
+}

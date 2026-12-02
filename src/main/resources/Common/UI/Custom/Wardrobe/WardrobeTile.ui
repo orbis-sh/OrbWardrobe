@@ -1,0 +1,51 @@
+$C = "../Common.ui";
+$Sounds = "../Sounds.ui";
+
+Group {
+  Anchor: (Width: 94, Height: 94, Right: 8, Bottom: 8);
+
+  Button #TileButton {
+    Anchor: (Full: 0);
+    TextTooltipStyle: $C.@DefaultTextTooltipStyle;
+    Style: (
+      Sounds: $Sounds.@ButtonsLight,
+      Default: (
+        Background: #162231,
+      ),
+      Hovered: (
+        Background: #22344b,
+      ),
+      Pressed: (
+        Background: #1c2c40,
+      ),
+      Disabled: (
+        Background: #101822,
+      )
+    );
+  }
+
+  Group #SelectedFrame {
+    Anchor: (Full: 0);
+    Visible: false;
+    OutlineColor: #e8a93b;
+    OutlineSize: 2;
+    Background: #e8a93b(0.14);
+  }
+
+  Group {
+    Anchor: (Full: 0);
+    LayoutMode: Middle;
+
+    AssetImage #Icon {
+      Anchor: (Width: 80, Height: 80);
+      FallbackTexturePath: "UI/Custom/Pages/Memories/MissingIcon.png";
+    }
+
+    Label #NoneLabel {
+      Visible: false;
+      Text: "NONE";
+      Anchor: (Full: 6);
+      Style: (FontSize: 13, RenderBold: true, TextColor: #96a9be, HorizontalAlignment: Center, VerticalAlignment: Center);
+    }
+  }
+}

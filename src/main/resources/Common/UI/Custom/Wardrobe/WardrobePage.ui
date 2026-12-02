@@ -1,0 +1,116 @@
+$C = "../Common.ui";
+
+$C.@DecoratedContainer #WardrobePanel {
+  @CloseButton = true;
+  Anchor: (Right: 28, Width: 452, Height: 680);
+
+  #Title {
+    Group {
+      $C.@Title #WardrobeTitle {
+        @Text = "WARDROBE";
+      }
+    }
+  }
+
+  #Content {
+    LayoutMode: Top;
+
+    Group #WardrobeTabsTop {
+      Anchor: (Height: 34, Bottom: 4);
+      LayoutMode: Left;
+    }
+
+    Group #WardrobeTabsBottom {
+      Anchor: (Height: 34, Bottom: 10);
+      LayoutMode: Left;
+    }
+
+    Group {
+      Anchor: (Height: 24, Bottom: 6);
+      LayoutMode: Left;
+
+      Label #WardrobeCategoryTitle {
+        FlexWeight: 1;
+        Text: "TOPS";
+        Style: (FontSize: 15, RenderBold: true, RenderUppercase: true, TextColor: #e8c88e, VerticalAlignment: Center);
+      }
+
+      Label #WardrobeCount {
+        Anchor: (Width: 90);
+        Text: "0 items";
+        Style: (FontSize: 13, TextColor: #96a9be, HorizontalAlignment: End, VerticalAlignment: Center);
+      }
+    }
+
+    Group {
+      FlexWeight: 1;
+      Anchor: (Bottom: 10);
+      Background: #0c1521(0.7);
+      Padding: (Left: 8, Top: 8, Right: 4, Bottom: 4);
+
+      Group {
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: $C.@DefaultScrollbarStyle;
+        FlexWeight: 1;
+
+        Group #WardrobeGrid {
+          LayoutMode: LeftCenterWrap;
+        }
+      }
+    }
+
+    Group #WardrobeDetail {
+      Anchor: (Height: 112, Bottom: 8);
+      LayoutMode: Top;
+
+      Group {
+        Anchor: (Height: 30, Bottom: 6);
+        LayoutMode: Left;
+
+        Label #WardrobeSelectedName {
+          FlexWeight: 1;
+          Text: "None equipped";
+          Style: (FontSize: 15, RenderBold: true, TextColor: #c5dfef, VerticalAlignment: Center, ShrinkTextToFit: true);
+        }
+
+        $C.@SecondaryTextButton #WardrobeStyleBtn {
+          @Text = "STYLE";
+          @Anchor = (Width: 116, Height: 28);
+          Visible: false;
+        }
+      }
+
+      Group {
+        Anchor: (Height: 74);
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: $C.@DefaultScrollbarStyle;
+
+        Group #WardrobeColors {
+          LayoutMode: LeftCenterWrap;
+        }
+      }
+    }
+
+    Label #WardrobeStatus {
+      Visible: false;
+      Anchor: (Height: 32, Bottom: 6);
+      Style: (FontSize: 14, TextColor: #e8bc78, Wrap: true, VerticalAlignment: Center);
+    }
+
+    Group #WardrobeActions {
+      Visible: false;
+      Anchor: (Height: 44);
+      LayoutMode: Left;
+
+      $C.@SecondaryTextButton #WardrobeCancel {
+        @Text = "CANCEL";
+        @Anchor = (Width: 132, Right: 10);
+      }
+
+      $C.@TextButton #WardrobeConfirm {
+        @Text = "CONFIRM";
+        FlexWeight: 1;
+      }
+    }
+  }
+}
