@@ -60,28 +60,28 @@ $C.@DecoratedContainer #WardrobePanel {
     }
 
     Group #WardrobeDetail {
-      Anchor: (Height: 112, Bottom: 8);
+      Anchor: (Bottom: 8);
       LayoutMode: Top;
 
-      Group {
-        Anchor: (Height: 30, Bottom: 6);
-        LayoutMode: Left;
+      Label #WardrobeSelectedName {
+        Anchor: (Height: 24, Bottom: 6);
+        Text: "None equipped";
+        Style: (FontSize: 15, RenderBold: true, TextColor: #c5dfef, VerticalAlignment: Center, ShrinkTextToFit: true);
+      }
 
-        Label #WardrobeSelectedName {
-          FlexWeight: 1;
-          Text: "None equipped";
-          Style: (FontSize: 15, RenderBold: true, TextColor: #c5dfef, VerticalAlignment: Center, ShrinkTextToFit: true);
-        }
+      Group #WardrobeStylesRow {
+        Visible: false;
+        Anchor: (Height: 54, Bottom: 6);
+        LayoutMode: TopScrolling;
+        ScrollbarStyle: $C.@DefaultScrollbarStyle;
 
-        $C.@SecondaryTextButton #WardrobeStyleBtn {
-          @Text = "STYLE";
-          @Anchor = (Width: 116, Height: 28);
-          Visible: false;
+        Group #WardrobeStyles {
+          LayoutMode: LeftCenterWrap;
         }
       }
 
       Group {
-        Anchor: (Height: 74);
+        Anchor: (Height: 70);
         LayoutMode: TopScrolling;
         ScrollbarStyle: $C.@DefaultScrollbarStyle;
 

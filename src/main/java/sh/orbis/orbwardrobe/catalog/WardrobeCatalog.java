@@ -16,7 +16,13 @@ public final class WardrobeCatalog {
     public record ColorOption(String id, String hex, String texturePath, boolean gradient) {}
 
     public record StyleOption(
-            String id, String modelPath, String greyscaleTexturePath, List<ColorOption> colors) {}
+            String id, String modelPath, String greyscaleTexturePath, List<ColorOption> colors) {
+
+        public String displayName() {
+            if (id == null || id.isBlank()) return "Default";
+            return formatDisplayName(id);
+        }
+    }
 
     public record WardrobeItem(
             ClothingSlot slot,

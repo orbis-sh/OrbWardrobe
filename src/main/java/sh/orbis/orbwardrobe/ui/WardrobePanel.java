@@ -20,6 +20,8 @@ import java.util.function.Predicate;
 
 public final class WardrobePanel {
     public static final String TILE_UI = "Wardrobe/WardrobeTile.ui";
+    public static final String TAB_UI = "Wardrobe/WardrobeTab.ui";
+    public static final String STYLE_TILE_UI = "Wardrobe/WardrobeStyleTile.ui";
 
     private final WardrobeCatalog catalog;
     private final ClothingThumbnailService thumbnails;
@@ -81,6 +83,16 @@ public final class WardrobePanel {
 
         String encoded =
                 item.encode(style == null ? null : style.id(), color == null ? null : color.id());
+        return activeSlot.with(current, encoded);
+    }
+
+    public PlayerSkin skinWithStyle(PlayerSkin current, int styleIndex) {
+        Selection selection = Selection.parse(activeSlot.get(current));
+        WardrobeItem item = findVisibleItem(activeSlot, selection.partId());
+        if (item == null || styleIndex < 0 || styleIndex >= item.styles().size()) return null;
+
+        StyleOption nextStyle = item.styles().get(styleIndex);
+        String encoded = item.encode(nextStyle.id(), selection.colorId());
         return activeSlot.with(current, encoded);
     }
 
@@ -157,11 +169,12 @@ public final class WardrobePanel {
             bind(events, tile + " #TileButton", "wardrobe:item", String.valueOf(i));
         }
 
+        commands.clear("#WardrobeStyles");
         commands.clear("#WardrobeColors");
 
         if (equipped == null) {
             commands.set("#WardrobeSelectedName.Text", "None equipped");
-            commands.set("#WardrobeStyleBtn.Visible", false);
+            commands.set("#WardrobeStylesRow.Visible", false);
             return;
         }
 
@@ -169,12 +182,35 @@ public final class WardrobePanel {
         commands.set("#WardrobeSelectedName.Text", displayMessage(equipped));
 
         boolean hasMultipleStyles = equipped.styles().size() > 1;
-        commands.set("#WardrobeStyleBtn.Visible", hasMultipleStyles);
+        commands.set("#WardrobeStylesRow.Visible", hasMultipleStyles);
 
-        if (hasMultipleStyles && activeStyle != null) {
-            int styleIdx = equipped.styles().indexOf(activeStyle) + 1;
-            commands.set(
-                    "#WardrobeStyleBtn.Text", "STYLE " + styleIdx + "/" + equipped.styles().size());
+        if (hasMultipleStyles) {
+            List<StyleOption> styles = equipped.styles();
+            for (int i = 0; i < styles.size(); i++) {
+                StyleOption style = styles.get(i);
+                commands.append("#WardrobeStyles", STYLE_TILE_UI);
+                String styleTile = "#WardrobeStyles[" + i + "]";
+                String iconPath =
+                        thumbnails == null
+                                ? null
+                                : thumbnails.iconPath(activeSlot, equipped.id(), style.id());
+                boolean isStyleSelected = style == activeStyle;
+
+                commands.set(styleTile + " #TileButton.TooltipText", style.displayName());
+                commands.set(styleTile + " #SelectedFrame.Visible", isStyleSelected);
+
+                if (iconPath != null) {
+                    commands.set(styleTile + " #Icon.Visible", true);
+                    commands.set(styleTile + " #Icon.AssetPath", iconPath);
+                    commands.set(styleTile + " #FallbackLabel.Visible", false);
+                } else {
+                    commands.set(styleTile + " #Icon.Visible", false);
+                    commands.set(styleTile + " #FallbackLabel.Visible", true);
+                    commands.set(styleTile + " #FallbackLabel.Text", style.displayName());
+                }
+
+                bind(events, styleTile + " #TileButton", "wardrobe:style", String.valueOf(i));
+            }
         }
 
         List<ColorOption> colors = activeStyle == null ? List.of() : activeStyle.colors();
@@ -200,21 +236,23 @@ public final class WardrobePanel {
         boolean singleRow = count <= 5;
         commands.set("#WardrobeTabsBottom.Visible", !singleRow);
 
-        int topRowCount = singleRow ? count : 5;
-        int bottomRowCount = singleRow ? 0 : count - 5;
-
         for (int i = 0; i < count; i++) {
             ClothingSlot slot = allowedSlots.get(i);
             boolean isTop = i < 5;
             String parent = isTop ? "#WardrobeTabsTop" : "#WardrobeTabsBottom";
             int indexInRow = isTop ? i : i - 5;
-            int rowSize = isTop ? topRowCount : bottomRowCount;
-            String tabId = "WardrobeTab" + i;
+            String tab = parent + "[" + indexInRow + "]";
             boolean active = slot == activeSlot;
 
-            commands.appendInline(parent, buildTabMarkup(tabId, active, indexInRow < rowSize - 1));
-            commands.set("#" + tabId + ".Text", slot.label());
-            bind(events, "#" + tabId, "wardrobe:slot", slot.key());
+            commands.append(parent, TAB_UI);
+            commands.set(tab + " #TabButton.Text", slot.label());
+            commands.set(tab + " #TabActive.Text", slot.label());
+            commands.set(tab + " #TabButton.Visible", !active);
+            commands.set(tab + " #TabActive.Visible", active);
+
+            if (!active) {
+                bind(events, tab + " #TabButton", "wardrobe:slot", slot.key());
+            }
         }
     }
 
@@ -249,25 +287,6 @@ public final class WardrobePanel {
             return Message.translation(item.translationKey());
         }
         return Message.raw(item.displayName());
-    }
-
-    private static String buildTabMarkup(String id, boolean active, boolean rightGap) {
-        String bg = active ? "#2d4c6b" : "#162231";
-        String hover = active ? "#355b80" : "#22344b";
-        String textColor = active ? "#e8c88e" : "#b8cbe0";
-        String anchor = rightGap ? "(Height: 32, Right: 4)" : "(Height: 32)";
-        return "TextButton #"
-                + id
-                + " { FlexWeight: 1; Anchor: "
-                + anchor
-                + "; Style: (Default: (Background: "
-                + bg
-                + ", LabelStyle: (FontSize: 12, RenderBold: true, TextColor: "
-                + textColor
-                + ", HorizontalAlignment: Center, VerticalAlignment: Center)), Hovered:"
-                + " (Background: "
-                + hover
-                + "), Pressed: (Background: #2d4c6b)); }";
     }
 
     private static String buildSwatchMarkup(String id, String hex, boolean selected) {

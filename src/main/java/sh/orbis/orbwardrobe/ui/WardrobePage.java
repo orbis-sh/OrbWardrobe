@@ -62,7 +62,6 @@ public final class WardrobePage extends InteractiveCustomUIPage<WardrobePage.Act
         }
 
         bind(events, "#WardrobePanel #CloseButton", "wardrobe:close");
-        bind(events, "#WardrobeStyleBtn", "wardrobe:style");
         bind(events, "#WardrobeCancel", "wardrobe:close");
         bind(events, "#WardrobeConfirm", "wardrobe:confirm");
 
@@ -113,7 +112,8 @@ public final class WardrobePage extends InteractiveCustomUIPage<WardrobePage.Act
             }
 
             case "wardrobe:style" -> {
-                PlayerSkin candidate = panel.skinWithNextStyle(currentSkin);
+                int idx = parseIndex(data.value);
+                PlayerSkin candidate = panel.skinWithStyle(currentSkin, idx);
                 if (candidate != null && applyCandidate(ref, store, candidate, commands)) {
                     dirty = true;
                 }

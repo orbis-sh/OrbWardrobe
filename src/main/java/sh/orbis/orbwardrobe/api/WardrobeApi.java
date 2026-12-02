@@ -15,6 +15,8 @@ public interface WardrobeApi {
 
     PlayerSkin getAppearance(Ref<EntityStore> ref, Store<EntityStore> store);
 
+    boolean previewAppearance(Ref<EntityStore> ref, Store<EntityStore> store, PlayerSkin skin);
+
     boolean setAppearance(Ref<EntityStore> ref, Store<EntityStore> store, PlayerSkin skin);
 
     boolean openWardrobe(Ref<EntityStore> ref, Store<EntityStore> store, WardrobeOptions options);

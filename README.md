@@ -4,6 +4,12 @@ Standalone clothing wardrobe, rendered 3D cosmetic thumbnails, and appearance AP
 
 Works on its own with no Orbis mod dependencies (depends only on `Hytale:CosmeticsModule`), and integrates automatically with mods like `OrbAvatars` via the `onSkinApplied` hook.
 
+## Preview
+
+![OrbWardrobe Preview](https://r2.fivemanage.com/VJdNoSHjH9jhJaSolZqCa/j4x8dLLNsbX4.png)
+
+![OrbWardrobe Clothing Shop](https://r2.fivemanage.com/VJdNoSHjH9jhJaSolZqCa/E0bmiETlQSDc.png)
+
 ## Features
 
 - **Cosmetic catalog (`WardrobeCatalog`)** loaded from Hytale's live `CosmeticRegistry` across 10 clothing/accessory slots (`ClothingSlot`): Tops, Outer, Pants, Socks, Shoes, Hats, Face, Ears, Gloves, and Capes.
@@ -183,4 +189,6 @@ src/main/resources/
   Common/UI/Custom/Wardrobe/
     WardrobePage.ui                   Standalone wardrobe/shop layout
     WardrobeTile.ui                   Shared item thumbnail tile
+    WardrobeStyleTile.ui              Variant style thumbnail tile
+    WardrobeTab.ui                    Category tab button
 ```

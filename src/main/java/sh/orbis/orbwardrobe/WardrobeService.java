@@ -57,6 +57,7 @@ public final class WardrobeService implements WardrobeApi {
         return skinComponent.getPlayerSkin().clone();
     }
 
+    @Override
     public boolean previewAppearance(
             Ref<EntityStore> ref, Store<EntityStore> store, PlayerSkin skin) {
         return applySkinInternal(ref, store, skin, false);

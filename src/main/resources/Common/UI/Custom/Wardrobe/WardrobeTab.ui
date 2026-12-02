@@ -1,0 +1,40 @@
+$Sounds = "../Sounds.ui";
+
+@TabLabelStyle = LabelStyle(
+  FontSize: 12,
+  RenderBold: true,
+  TextColor: #b8cbe0,
+  HorizontalAlignment: Center,
+  VerticalAlignment: Center
+);
+
+@ActiveTabLabelStyle = LabelStyle(
+  ...@TabLabelStyle,
+  TextColor: #e8c88e
+);
+
+Group {
+  FlexWeight: 1;
+  Anchor: (Height: 32, Right: 4);
+
+  TextButton #TabButton {
+    Anchor: (Full: 0);
+    Style: (
+      Sounds: $Sounds.@ButtonsLight,
+      Default: (Background: #162231, LabelStyle: @TabLabelStyle),
+      Hovered: (Background: #22344b, LabelStyle: @TabLabelStyle),
+      Pressed: (Background: #2d4c6b, LabelStyle: @ActiveTabLabelStyle)
+    );
+  }
+
+  TextButton #TabActive {
+    Anchor: (Full: 0);
+    Visible: false;
+    Style: (
+      Sounds: $Sounds.@ButtonsLight,
+      Default: (Background: #2d4c6b, LabelStyle: @ActiveTabLabelStyle),
+      Hovered: (Background: #355b80, LabelStyle: @ActiveTabLabelStyle),
+      Pressed: (Background: #2d4c6b, LabelStyle: @ActiveTabLabelStyle)
+    );
+  }
+}

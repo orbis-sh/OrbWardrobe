@@ -115,9 +115,13 @@ class ClothingThumbnailServiceTest {
 
             var first = service.generate(catalog, tempDir, safeSource, (f, path, bytes) -> {}, 128);
             assertEquals(0, first.cached());
-            assertTrue(first.rendered() > 400);
+            assertTrue(first.rendered() > 600);
             assertEquals(0, first.failed());
-            assertEquals(first.rendered(), service.count());
+
+            String defaultHoodie = service.iconPath(ClothingSlot.OVERTOP, "PlainHoodie", "Default");
+            String bunnyHoodie = service.iconPath(ClothingSlot.OVERTOP, "PlainHoodie", "Bunny");
+            assertTrue(defaultHoodie != null && bunnyHoodie != null);
+            assertTrue(!defaultHoodie.equals(bunnyHoodie));
 
             var second =
                     service.generate(catalog, tempDir, safeSource, (f, path, bytes) -> {}, 128);

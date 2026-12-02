@@ -57,6 +57,14 @@ public final class ClothingThumbnailService {
         return assetPaths.get(key(slot, partId));
     }
 
+    public String iconPath(ClothingSlot slot, String partId, String styleId) {
+        if (slot == null || partId == null) return null;
+        if (styleId == null || styleId.isBlank()) return iconPath(slot, partId);
+
+        String path = assetPaths.get(key(slot, partId, styleId));
+        return path != null ? path : iconPath(slot, partId);
+    }
+
     public int count() {
         return assetPaths.size();
     }
@@ -95,23 +103,41 @@ public final class ClothingThumbnailService {
         Map<String, BufferedImage> gradientCache = new ConcurrentHashMap<>();
         Map<String, BufferedImage> textureCache = new ConcurrentHashMap<>();
 
-        List<WardrobeItem> allItems = new ArrayList<>();
+        record RenderTask(WardrobeItem item, StyleOption style, boolean isDefault) {}
+
+        List<RenderTask> tasks = new ArrayList<>();
         for (ClothingSlot slot : ClothingSlot.values()) {
-            allItems.addAll(catalog.items(slot));
+            for (WardrobeItem item : catalog.items(slot)) {
+                StyleOption defaultStyle = item.defaultStyle();
+                if (item.styles().isEmpty()) {
+                    tasks.add(new RenderTask(item, null, true));
+                    continue;
+                }
+                for (StyleOption style : item.styles()) {
+                    tasks.add(new RenderTask(item, style, style == defaultStyle));
+                }
+            }
         }
 
         AtomicInteger rendered = new AtomicInteger();
         AtomicInteger cached = new AtomicInteger();
         AtomicInteger failed = new AtomicInteger();
 
-        record PublishedIcon(String mapKey, String assetPath, Path cacheFile, byte[] bytes) {}
+        record PublishedIcon(
+                String defaultKey,
+                String styleKey,
+                String assetPath,
+                Path cacheFile,
+                byte[] bytes) {}
 
         List<PublishedIcon> results =
-                allItems.parallelStream()
+                tasks.parallelStream()
                         .map(
-                                item -> {
+                                task -> {
+                                    WardrobeItem item = task.item();
+                                    StyleOption style = task.style();
+
                                     try {
-                                        StyleOption style = item.defaultStyle();
                                         if (style == null || style.modelPath() == null) {
                                             failed.incrementAndGet();
                                             return null;
@@ -154,16 +180,21 @@ public final class ClothingThumbnailService {
                                                         modelBytes,
                                                         texBytes,
                                                         gradBytes);
-                                        String safeId = sanitizeId(item.id());
+                                        String safeBase =
+                                                task.isDefault() || style.id() == null
+                                                        ? sanitizeId(item.id())
+                                                        : sanitizeId(item.id())
+                                                                + "__"
+                                                                + sanitizeId(style.id());
                                         Path slotCacheDir = cacheDir.resolve(item.slot().key());
                                         Path cacheFile =
                                                 slotCacheDir.resolve(
-                                                        safeId + "_" + fingerprint + ".png");
+                                                        safeBase + "_" + fingerprint + ".png");
                                         String assetPath =
                                                 ASSET_PREFIX
                                                         + item.slot().key()
                                                         + "/"
-                                                        + safeId
+                                                        + safeBase
                                                         + ".png";
 
                                         byte[] pngBytes;
@@ -204,12 +235,22 @@ public final class ClothingThumbnailService {
                                             pngBytes = BlockyModelRenderer.toPngBytes(icon);
 
                                             writeCacheAtomically(
-                                                    slotCacheDir, cacheFile, safeId, pngBytes);
+                                                    slotCacheDir, cacheFile, safeBase, pngBytes);
                                             rendered.incrementAndGet();
                                         }
 
+                                        String defaultKey =
+                                                task.isDefault()
+                                                        ? key(item.slot(), item.id())
+                                                        : null;
+                                        String styleKey =
+                                                style.id() != null && !style.id().isBlank()
+                                                        ? key(item.slot(), item.id(), style.id())
+                                                        : null;
+
                                         return new PublishedIcon(
-                                                key(item.slot(), item.id()),
+                                                defaultKey,
+                                                styleKey,
                                                 assetPath,
                                                 cacheFile,
                                                 pngBytes);
@@ -223,12 +264,17 @@ public final class ClothingThumbnailService {
 
         for (PublishedIcon icon : results) {
             publisher.publish(icon.cacheFile(), icon.assetPath(), icon.bytes());
-            assetPaths.put(icon.mapKey(), icon.assetPath());
+            if (icon.defaultKey() != null) {
+                assetPaths.put(icon.defaultKey(), icon.assetPath());
+            }
+            if (icon.styleKey() != null) {
+                assetPaths.put(icon.styleKey(), icon.assetPath());
+            }
         }
 
         long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
         return new BuildSummary(
-                allItems.size(), rendered.get(), cached.get(), failed.get(), elapsedMs);
+                tasks.size(), rendered.get(), cached.get(), failed.get(), elapsedMs);
     }
 
     private static Map<String, BoneTransform> loadSkeleton(AssetSource source) {
@@ -321,6 +367,10 @@ public final class ClothingThumbnailService {
 
     private static String key(ClothingSlot slot, String partId) {
         return slot.key() + ":" + partId;
+    }
+
+    private static String key(ClothingSlot slot, String partId, String styleId) {
+        return slot.key() + ":" + partId + ":" + styleId;
     }
 
     private static String fingerprint(
