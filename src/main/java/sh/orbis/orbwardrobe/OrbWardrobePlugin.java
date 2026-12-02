@@ -32,13 +32,13 @@ public final class OrbWardrobePlugin extends JavaPlugin {
     @Override
     protected void start() {
         initializeThumbnails();
-        getLogger().atInfo().log("OrbWardrobe %s started", getManifest().getVersion());
+        getLogger().atInfo().log("orbwardrobe %s started", getManifest().getVersion());
     }
 
     private void initializeThumbnails() {
         CosmeticsModule cosmetics = CosmeticsModule.get();
         if (cosmetics == null || cosmetics.getRegistry() == null) {
-            getLogger().atWarning().log("CosmeticsModule unavailable; wardrobe thumbnails skipped");
+            getLogger().atWarning().log("cosmetics module unavailable, skipping thumbnails");
             return;
         }
 
@@ -55,8 +55,7 @@ public final class OrbWardrobePlugin extends JavaPlugin {
             getLogger()
                     .atInfo()
                     .log(
-                            "Wardrobe thumbnails ready: %d/%d icons (%d rendered, %d cached, %d"
-                                    + " failed) in %dms",
+                            "thumbnails ready: %d/%d (%d rendered, %d cached, %d failed) in %dms",
                             wardrobeService.getThumbnails().count(),
                             summary.total(),
                             summary.rendered(),
@@ -67,9 +66,7 @@ public final class OrbWardrobePlugin extends JavaPlugin {
             getLogger()
                     .atWarning()
                     .withCause(error)
-                    .log(
-                            "Failed to generate wardrobe thumbnails; wardrobe will fall back to"
-                                    + " text tiles");
+                    .log("failed to generate thumbnails, falling back to text tiles");
         }
     }
 }

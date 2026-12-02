@@ -1,8 +1,8 @@
 # OrbWardrobe
 
-Standalone clothing wardrobe, rendered 3D cosmetic thumbnails, and appearance API for Hytale servers.
+Standalone clothing wardrobe, 3D cosmetic thumbnail renderer, and appearance API for Hytale servers.
 
-Works on its own with no Orbis mod dependencies (depends only on `Hytale:CosmeticsModule`), and integrates automatically with mods like `OrbAvatars` via the `onSkinApplied` hook.
+Depends only on `Hytale:CosmeticsModule`, so it works on its own or alongside mods like `OrbAvatars`.
 
 ## Preview
 
@@ -10,18 +10,17 @@ Works on its own with no Orbis mod dependencies (depends only on `Hytale:Cosmeti
 
 ![OrbWardrobe Clothing Shop](https://r2.fivemanage.com/VJdNoSHjH9jhJaSolZqCa/E0bmiETlQSDc.png)
 
-## Features
+## What's included
 
-- **Cosmetic catalog (`WardrobeCatalog`)** loaded from Hytale's live `CosmeticRegistry` across 10 clothing/accessory slots (`ClothingSlot`): Tops, Outer, Pants, Socks, Shoes, Hats, Face, Ears, Gloves, and Capes.
-- **CPU 3D thumbnail renderer (`ClothingThumbnailService`)** that renders, caches on disk (`icon-cache/`), and registers 128×128 PNG icons under `UI/Custom/OrbWardrobe/Icons/`.
-- **Standalone wardrobe UI (`WardrobePage`)** supporting both instant auto-save (closets/mirrors) and draft + confirm mode (clothing stores/vendors) with automatic revert on cancel or `Esc`.
-- **Front-facing preview camera (`WardrobeCamera`)** that detaches and frames the player while browsing and resets cleanly on close/dismiss.
-- **Reusable panel controller (`WardrobePanel`)** so other UIs (such as `OrbAvatars`'s `AvatarSelectPage`) can embed the same wardrobe grid without duplicating code or thumbnails.
-- **`/wardrobe` command** to open the full wardrobe directly in-game.
+- Loads clothing and accessories from Hytale's live `CosmeticRegistry` across 10 slots (tops, outer, pants, socks, shoes, hats, face, ears, gloves, capes).
+- Renders 128x128 3D thumbnails for every item and style variant on startup, cached on disk under `icon-cache/` and registered under `UI/Custom/OrbWardrobe/Icons/`.
+- Standalone wardrobe UI (`/wardrobe`) supporting auto-save mode (closets/mirrors) and draft + confirm mode (clothing shops) with automatic revert on cancel or `Esc`.
+- Front-facing preview camera (`WardrobeCamera`) that frames the player while browsing and resets on close.
+- Reusable `WardrobePanel` controller so other pages can embed the same wardrobe grid.
 
 ## Depending on OrbWardrobe
 
-Add `Orbis:OrbWardrobe` to your mod's `manifest.json`:
+`manifest.json`:
 
 ```json
 "Dependencies": {
@@ -29,7 +28,7 @@ Add `Orbis:OrbWardrobe` to your mod's `manifest.json`:
 }
 ```
 
-And in `pom.xml`:
+`pom.xml`:
 
 ```xml
 <dependency>
@@ -41,27 +40,27 @@ And in `pom.xml`:
 </dependency>
 ```
 
-## API Usage
+## API usage
 
-Obtain the API from `OrbWardrobePlugin.instance.getApi()`. All player-state calls (`getAppearance`, `setAppearance`, `openWardrobe`) must run on the player's world thread.
+Get the API via `OrbWardrobePlugin.instance.getApi()`. Player calls (`getAppearance`, `previewAppearance`, `setAppearance`, `openWardrobe`) must run on the player's world thread.
 
-### 1. Open the default wardrobe (auto-save)
+### Open the default wardrobe (auto-save)
 
 ```java
 WardrobeApi wardrobe = OrbWardrobePlugin.instance.getApi();
 wardrobe.openWardrobe(ref, store);
 ```
 
-### 2. Clothing store / vendor (draft mode + payment confirmation)
+### Clothing shop (draft mode + confirm callback)
 
-Setting `confirmLabel(...)` or `onConfirm(...)` enables **draft mode**: clicking items only previews them on the player. Pressing `Esc` or **Cancel** automatically reverts to `originalSkin`. Clicking the confirm button runs your handler before saving.
+Setting `confirmLabel` or `onConfirm` puts the page in draft mode: clicking items only previews them, pressing `Esc` or Cancel reverts to `originalSkin`, and confirming runs your callback before saving.
 
 ```java
 WardrobeApi wardrobe = OrbWardrobePlugin.instance.getApi();
 
-WardrobeOptions tailorShop =
+WardrobeOptions shop =
         WardrobeOptions.builder()
-                .title("TAILOR SHOP")
+                .title("CLOTHING SHOP")
                 .allowedSlots(
                         Set.of(
                                 ClothingSlot.UNDERTOP,
@@ -80,10 +79,10 @@ WardrobeOptions tailorShop =
                 })
                 .build();
 
-wardrobe.openWardrobe(ref, store, tailorShop);
+wardrobe.openWardrobe(ref, store, shop);
 ```
 
-### 3. Personal closet (owned items only, auto-save)
+### Personal closet (filtered, auto-save)
 
 ```java
 Set<String> owned = getOwnedCosmeticIds(playerRef.getUuid());
@@ -98,7 +97,7 @@ wardrobe.openWardrobe(
                 .build());
 ```
 
-### 4. Read or update appearance from code
+### Read or update appearance from code
 
 ```java
 WardrobeApi wardrobe = OrbWardrobePlugin.instance.getApi();
@@ -109,86 +108,35 @@ PlayerSkin updated = ClothingSlot.OVERTOP.with(current, "PlainHoodie.Red");
 wardrobe.setAppearance(ref, store, updated);
 ```
 
-`setAppearance(...)` validates the skin with `CosmeticsModule.createModel(skin)`, updates `PlayerSkinComponent` (marked network-outdated) and `ModelComponent`, marks the player for save, and notifies registered `SkinAppliedListener`s.
-
-### 5. Listen for saved skin changes (for avatar/persistence mods)
+### Sync with another persistence mod
 
 ```java
-AutoCloseable registration =
+AutoCloseable handle =
         OrbWardrobePlugin.instance
                 .getApi()
-                .onSkinApplied((ref, store, skin) -> saveAppearanceToCustomStore(ref, store, skin));
+                .onSkinApplied((ref, store, skin) -> saveAppearance(ref, store, skin));
 
-// On plugin shutdown:
-registration.close();
+// on shutdown
+handle.close();
 ```
 
-### 6. Inspect the catalog
+## `WardrobeOptions`
 
-```java
-WardrobeCatalog catalog = wardrobe.getCatalog();
-
-for (WardrobeItem hat : catalog.items(ClothingSlot.HEAD)) {
-    String id = hat.id();
-    String name = hat.displayName();
-}
-```
-
-## `WardrobeOptions` Reference
-
-| Option | Default | Description |
+| Option | Default | Notes |
 | --- | --- | --- |
-| `title(String)` | `"WARDROBE"` | Header title displayed at the top of the panel. |
-| `allowedSlots(Collection<ClothingSlot>)` | All 10 slots | Restricts visible category tabs (preserves `ClothingSlot` order). |
-| `itemFilter(Predicate<WardrobeItem>)` | All items | Filters which items appear in each category (e.g. store stock or unlocked items). |
-| `confirmLabel(String)` | `null` | Label for the confirm button. Setting this (or `onConfirm`) enables draft mode with Cancel/Confirm and revert-on-dismiss. |
-| `onConfirm(WardrobeConfirmHandler)` | `null` | Runs when the player confirms in draft mode. Return `ConfirmResult.accept()` or `ConfirmResult.reject("reason")`. |
-| `previewCamera(boolean)` | `true` | Positions a front-facing camera in front of the player while open and resets it on close/dismiss. |
+| `title(String)` | `"WARDROBE"` | Panel header title |
+| `allowedSlots(Collection<ClothingSlot>)` | All 10 slots | Restricts visible category tabs |
+| `itemFilter(Predicate<WardrobeItem>)` | All items | Filter items per shop or unlocked list |
+| `confirmLabel(String)` | `null` | Enables draft mode with Cancel/Confirm buttons |
+| `onConfirm(WardrobeConfirmHandler)` | `null` | Return `ConfirmResult.accept()` or `ConfirmResult.reject("reason")` |
+| `previewCamera(boolean)` | `true` | Front-facing camera around the player while open |
 
 ## Build
 
-Requires Java 25, Maven, and the installed server at `../../Server/HytaleServer.jar`.
+Requires Java 25, Maven, and `../../Server/HytaleServer.jar`.
 
 ```sh
-make test    # Run tests
-make build   # Test, package, and copy the JAR to ../../mods/
-make format  # Format Java sources with google-java-format --aosp
-make clean   # Clean target/
-```
-
-Stop the server before installing, then install `OrbWardrobe` before any mods that depend on it (such as `OrbAvatars`).
-
-## Layout
-
-```text
-src/main/java/sh/orbis/orbwardrobe/
-  OrbWardrobePlugin.java              Plugin entrypoint and startup thumbnail generation
-  WardrobeService.java                WardrobeApi implementation
-  api/
-    WardrobeApi.java                  Public API interface
-    WardrobeOptions.java              Builder for standalone wardrobe/shop sessions
-    WardrobeConfirmHandler.java       Confirm callback for draft/store mode
-    ConfirmResult.java                Accept/reject result with optional error message
-    SkinAppliedListener.java          Hook notified when a skin is persisted
-  catalog/
-    ClothingSlot.java                 Supported wearable slots and PlayerSkin accessors
-    WardrobeCatalog.java              Structured view of Hytale's CosmeticRegistry
-  render/
-    BlockyModel.java                  .blockymodel parser and skeleton solver
-    BlockyModelRenderer.java          2x supersampled CPU orthographic renderer
-    GradientTinter.java               Greyscale LUT gradient tinting
-    ClothingThumbnailService.java     Disk-cached CommonAsset thumbnail generator
-  ui/
-    WardrobePanel.java                Reusable panel controller (tabs, grid, styles, colors)
-    WardrobePage.java                 Standalone dismissible wardrobe/shop page
-    WardrobeCamera.java               Front-facing player preview camera + HUD toggle
-  command/
-    WardrobeCommand.java              /wardrobe command
-src/main/resources/
-  manifest.json
-  Common/UI/Custom/Wardrobe/
-    WardrobePage.ui                   Standalone wardrobe/shop layout
-    WardrobeTile.ui                   Shared item thumbnail tile
-    WardrobeStyleTile.ui              Variant style thumbnail tile
-    WardrobeTab.ui                    Category tab button
+make test    # run tests
+make build   # test, package, and copy JAR to ../../mods/
+make format  # format with google-java-format --aosp
 ```
